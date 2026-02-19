@@ -289,6 +289,7 @@ impl<T: Eq + Hash + Send + Sync + 'static> ArcIntern<T> {
 pub trait BorrowStr: Borrow<str> {}
 
 impl BorrowStr for String {}
+impl BorrowStr for Box<str> {}
 
 /// BorrowStr specialization
 impl<T: ?Sized + Eq + Hash + Send + Sync + 'static> ArcIntern<T> {
@@ -343,6 +344,7 @@ impl<T: ?Sized + Eq + Hash + Send + Sync + 'static> ArcIntern<T> {
 pub trait BorrowOsStr: Borrow<OsStr> {}
 
 impl BorrowOsStr for std::ffi::OsString {}
+impl BorrowOsStr for Box<OsStr> {}
 
 /// BorrowStr specialization
 impl<T: ?Sized + Eq + Hash + Send + Sync + 'static> ArcIntern<T> {
