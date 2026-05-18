@@ -178,7 +178,7 @@ impl<T: ?Sized + Eq + Hash + Send + Sync + 'static> ArcIntern<T> {
                 )*
             };
         }
-        common_containers!(str, String);
+        common_containers!(str, String, Box<str>, Box<OsStr>, Box<[u8]>);
 
         let type_map = ARC_CONTAINERS.get_or_init(|| DashMap::with_hasher(RandomState::new()));
         // Prefer taking the read lock to reduce contention, only use entry api if necessary.
