@@ -80,6 +80,9 @@ mod arc_dst;
 #[cfg(feature = "arc")]
 pub use arc::ArcIntern;
 
+#[cfg(feature = "arc")]
+pub use arc::{BorrowByteSlice, BorrowOsStr, BorrowStr};
+
 #[cfg(all(feature = "arc", feature = "deepsize"))]
 pub use arc::deep_size_of_arc_interned;
 
