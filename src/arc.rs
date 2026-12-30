@@ -306,14 +306,13 @@ impl<T: ?Sized + Eq + Hash + Send + Sync + 'static> ArcIntern<T> {
         Self::new_from_str(val.as_ref())
     }
 
-    /// Intern a value from a reference with atomic reference counting.
+    /// Look up an already-interned value by `&str` without inserting.
     ///
-    /// If this value has not previously been
-    /// interned, then `new` will allocate a spot for the value on the
-    /// heap and generate that value using `T::from(val)`.
-    fn new_from_str<'a>(val: &'a str) -> ArcIntern<T>
+    /// Returns `Some` if an entry matching `val` is currently interned, or
+    /// `None` otherwise.
+    pub fn get_str(val: &str) -> Option<ArcIntern<T>>
     where
-        T: BorrowStr + From<&'a str>,
+        T: BorrowStr,
     {
         let m = Self::get_container();
         if let Some(b) = m.get_mut(val) {
@@ -323,9 +322,9 @@ impl<T: ?Sized + Eq + Hash + Send + Sync + 'static> ArcIntern<T> {
             let oldval = b.0.count.fetch_add(1, Ordering::SeqCst);
             if oldval != 0 {
                 // we can only use this value if the value is not about to be freed
-                return ArcIntern {
+                return Some(ArcIntern {
                     pointer: std::ptr::NonNull::from(b.0.borrow()),
-                };
+                });
             } else {
                 // we have encountered a race condition here.
                 // we will just wait for the object to finish
@@ -334,8 +333,19 @@ impl<T: ?Sized + Eq + Hash + Send + Sync + 'static> ArcIntern<T> {
             }
         }
 
-        // start over with the new value
-        Self::new(val.into())
+        None
+    }
+
+    /// Intern a value from a reference with atomic reference counting.
+    ///
+    /// If this value has not previously been
+    /// interned, then `new` will allocate a spot for the value on the
+    /// heap and generate that value using `T::from(val)`.
+    fn new_from_str<'a>(val: &'a str) -> ArcIntern<T>
+    where
+        T: BorrowStr + From<&'a str>,
+    {
+        Self::get_str(val).unwrap_or_else(|| Self::new(val.into()))
     }
 }
 
@@ -822,6 +832,16 @@ fn test_from_str() {
     assert_eq!(x, ArcIntern::from_str("hello"));
     assert_eq!(y, ArcIntern::from_ref("world"));
     assert_eq!(&*x, "hello");
+}
+
+#[test]
+fn test_get_str() {
+    assert!(ArcIntern::<String>::get_str("get_str_test").is_none());
+    {
+        let x = ArcIntern::new("get_str_test".to_string());
+        assert_eq!(ArcIntern::<String>::get_str("get_str_test"), Some(x));
+    }
+    assert!(ArcIntern::<String>::get_str("get_str_test").is_none());
 }
 
 #[test]
